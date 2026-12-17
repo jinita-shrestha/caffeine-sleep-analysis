@@ -1,0 +1,404 @@
+---
+title: "Analyzing the Relationship Between Coffee Consumption, Caffeine Intake, and Sleep
+Quality"
+author: "Jinita Shrestha"
+date: "2025-12-11"
+output: html_document
+---
+
+```{r include=FALSE}
+#knitr::opts_chunk$set(echo = FALSE)
+
+coffee <- read.csv(file = "synthetic_coffee_health_10000.csv")
+#head(coffee)
+#str(coffee)
+coffee$Gender <- as.factor(coffee$Gender)
+coffee$Sleep_Quality <- as.factor(coffee$Sleep_Quality)
+coffee$Health_Issues <- as.factor(coffee$Health_Issues)
+coffee$Stress_Level <- as.factor(coffee$Stress_Level)
+coffee$Smoking <- factor(coffee$Smoking, labels = c("No", "Yes"))
+coffee$Alcohol_Consumption <- factor(coffee$Alcohol_Consumption, labels = c("No", "Yes"))
+coffee$ID <-NULL
+str(coffee)
+
+```
+
+## 1. Introduction
+
+### 1.1 Motivation of the Project
+
+Sleep plays a critical role in maintaining both physical and mental health, yet many adults struggle to get sufficient rest. At the same time, caffeine consumption has become deeply embedded in modern routines, serving as a primary tool for staying alert during busy schedules. Because caffeine affects the brain’s alertness pathways, it is commonly assumed to interfere with sleep. Stress and underlying health problems can further disrupt sleep behavior and may also influence caffeine consumption.
+
+Understanding how these lifestyle factors affect sleep duration can help inform healthier daily habits. This project aims to investigate whether caffeine truly has a meaningful impact on sleep, or whether other factors , such as stress and health conditions play a larger role.
+
+### 1.2 Research Questions
+
+This study focuses on the following research questions:
+
+1.  Does sleep duration differ between individuals who smoke and those who do not?
+
+2.  Does sleep duration differ between individuals who drink alcohol and those who do not?
+
+3.  Does caffeine exposure (coffee intake and caffeine intake) significantly predict sleep duration?
+
+4.  Do health and lifestyle factors significantly improve sleep prediction beyond caffeine exposure?
+
+5.  Do individuals with different health issue levels sleep different amounts?
+
+6.  Do the sleep duration variances differ across the different health issue groups (None, Mild, Moderate, Severe)?
+
+### 1.3 Dataset Description
+
+A synthetic dataset of **10,000 adults** from several different countries is used for this project.\
+Variables include:
+
+-   **Sleep Metrics:** Sleep hours, sleep quality\
+-   **Caffeine Exposure:** Daily coffee intake (cups), caffeine intake (mg)\
+-   **Health & Lifestyle:** Stress level, health issues, BMI, smoking, alcohol, physical activity\
+-   **Demographics:** Age, gender, occupation
+
+Sleep duration (hours/night) is the **primary response variable**.
+
+## 2. Results
+
+### 2.1 Summary Statistics
+
+```{r hist,  echo=FALSE}
+hist(coffee$Sleep_Hours,
+main = "Distribution of Sleep Hours",
+xlab = "Sleep Hours",
+col = "lightblue")
+```
+
+The histogram shows that sleep hours follow an approximately bell-shaped distribution centered around **6–7 hours**. Most people sleep between **5 and 8 hours**, with very few reporting extremely short or long sleep. This indicates that sleep duration is fairly consistent across the dataset.
+
+```{r  summary, echo=FALSE}
+summary(coffee[, c("Sleep_Hours", "Coffee_Intake", "Caffeine_mg")])
+```
+
+Sleep hours range from **3 to 10 hours**, with an average of about **6.6 hours**, showing that most individuals fall within a normal sleep range. Coffee intake averages around **2.5 cups per day**, ranging from **0 to about 8 cups**. Daily caffeine consumption shows a similar pattern, with a mean of about **238 mg** and values spanning from **0 to 780 mg**, indicating wide variation in caffeine habits
+
+```{r scatter, echo=FALSE}
+par(mfrow=c(1,2))
+plot(coffee$Coffee_Intake, coffee$Sleep_Hours,
+main = "Sleep Hours vs Coffee Intake",
+xlab = "Coffee Intake",
+ylab = "Sleep Hours",
+pch = 19, col = "darkgray")
+abline(lm(Sleep_Hours ~ Coffee_Intake, data = coffee), col = "blue")
+
+plot(coffee$Caffeine_mg, coffee$Sleep_Hours,
+     main = "Sleep Hours vs. Daily Caffeine Intake",
+     xlab = "Caffeine Intake (mg)",
+     ylab = "Sleep Hours",
+     pch = 19, col = "darkgray")
+abline(lm(Sleep_Hours ~ Caffeine_mg, data = coffee), col = "blue")
+
+par(mfrow=c(1,1))
+```
+
+Both scatterplots show a slight negative relationship between caffeine consumption and sleep duration. As coffee intake or total daily caffeine increases, sleep hours tend to decrease slightly. However, the points are widely scattered, indicating that caffeine explains only a small portion of the variation in sleep. The downward-sloping trend lines reinforce this weak but noticeable negative association.
+
+### 2.2 Smoking Status and Sleep Duration
+
+A hypothesis test was conducted to examine whether smokers and non-smokers differ in their average amount of sleep.
+
+#### Hypotheses :
+
+$H_0 : \mu_{\text{smokers}} = \mu_{\text{non-smokers}}$
+
+$H_1 : \mu_{\text{smokers}} \neq \mu_{\text{non-smokers}}$
+
+#### Statistical Test:
+
+A two-sample Welch’s t-test was used because the smoking groups differed slightly in sample size and variance.
+
+```{r}
+t.test(Sleep_Hours ~ Smoking, data = coffee)
+```
+
+#### Results:
+
+-   Test statistic: t= -0.79909
+
+-   p-value: 0.4243
+
+#### Decision :
+
+Because the p-value is greater than 0.05. We **failed to reject the null hypothesis**.
+
+#### Conclusion :
+
+There is **no statistically significant difference** in sleep duration between individuals who smoke and those who do not. Although smoking is associated with many negative health effects, this dataset suggests that smoking **does not noticeably impact how long people sleep**.
+
+### 2.3 Alcohol Consumption and Sleep Duration
+
+This analysis investigates whether alcohol consumption is associated with differences in sleep duration.
+
+#### Hypotheses :
+
+$H_0 : \mu_{\text{alcohol}} = \mu_{\text{no alcohol}}$
+
+$H_1 : \mu_{\text{alcohol}} \neq \mu_{\text{no alcohol}}$
+
+#### Statistical Test :
+
+A two-sample Welch’s t-test was conducted.
+
+```{r}
+t.test(Sleep_Hours ~ Alcohol_Consumption, data = coffee)
+
+```
+
+#### Results :
+
+-   Test statistic: t= 0.33852
+
+-   p-value: 0.735
+
+#### Decision :
+
+Because the p-value is greater than 0.05. We **failed to reject the null hypothesis**.
+
+#### Conclusion :
+
+Alcohol consumption **does not significantly affect** nightly sleep duration in this dataset. The difference in means is extremely small (less than **1 minute** of sleep), suggesting alcohol use is **not a meaningful predictor** of sleep quantity among the individuals surveyed.
+
+### 2.4 Caffeine Exposure and Sleep Duration
+
+To evaluate whether caffeine intake predicts sleep duration, a multiple linear regression model was fit using both total caffeine consumed per day (Caffeine_mg) and number of cups of coffee consumed (Coffee_Intake) as predictors.
+
+#### Hypotheses :
+
+$H_0 : \beta_{caffeine} = \beta_{coffee}= 0$
+
+$H_1 : ALOI$
+
+#### Global F-Test :
+
+```{r}
+fit_caffeine <- lm(Sleep_Hours ~ Caffeine_mg + Coffee_Intake, data = coffee)
+summary(fit_caffeine)
+```
+
+#### Results :
+
+-   F- statistic: F=188.6
+
+-   p-value \<0.001
+
+#### Decision :
+
+Because the p-value is less than 0.05. We **reject the null hypothesis**, sufficient evidence to conclude caffeine exposure is related to sleep duration.
+
+#### Adjusted R² = 0.0361
+
+Only about **3.6% of the variability** in sleep duration can be explained by caffeine exposure (caffeine mg and coffee intake).\
+This means that caffeine has **very little practical influence** on how long people sleep, even though the effects are statistically significant.
+
+#### Regression Equation :
+
+$\widehat{\text{Sleep_Hours}} = 7.039 - 0.0056 * Caffeine + 0.377 * Coffee$
+
+#### Interpretation of Coefficients :
+
+-   Intercept (7.0386):
+
+    The mean sleep hours per night is 7.039, when caffeine consumption and coffee intake both are 0.
+
+-   Coffee_Intake coefficient (0.377):
+
+    For every additional cup of coffee per day, the mean hours of sleep increases by 0.377 , keeping caffeine consumption constant.
+
+-   Caffeine_mg coefficient (–0.005659):
+
+    For every 1 mg increase in caffeine, mean predicted sleep decreases by 0.005659 hours, keeping coffee intake constant.
+
+#### Conclusion :
+
+Both coffee intake and caffeine intake are associated with **slightly shorter** sleep duration. However, these effects are **extremely small**, indicating that caffeine alone is **not a major determinant** of how long people sleep.
+
+### 2.5 Beyond Caffeine: Lifestyle factors and Sleep Duration
+
+To assess whether caffeine exposure and health-related lifestyle factors collectively predict sleep duration, a multiple linear regression model was fit including total caffeine intake (Caffeine_mg), coffee intake (Coffee_Intake), stress level, BMI, heart rate, and physical activity hours as predictors.
+
+#### Hypotheses :
+
+$H_0 : \beta_{caffeine} = \beta_{coffee}= \beta_{StressLow} = \beta_{StressMed} = \beta_{BMI}= \beta_ {HeartRate} = \beta_{PhysicalActivity} = 0$
+
+$H_1 : ALOI$
+
+#### Global F-Test :
+
+```{r}
+model_full <- lm(Sleep_Hours ~ Caffeine_mg + Coffee_Intake + Stress_Level + BMI + Heart_Rate + Physical_Activity_Hours ,
+                 data = coffee)
+summary(model_full)
+```
+
+#### Results :
+
+-   F- statistic: F= 2550
+
+-   p-value \<0.001
+
+#### Decision :
+
+Because the p-value is less than 0.05. We **reject the null hypothesis**, sufficient evidence to conclude caffeine exposure along with life factors are related to sleep duration.
+
+#### Adjusted R² = 0.6409
+
+About 64.09% **of the variability** in sleep duration can be explained by caffeine intake, stress level, BMI, heart rate, and physical activity.
+
+Adding health and lifestyle predictors increased the explained variation in sleep duration by nearly **60 percentage points**, demonstrating that stress and wellness factors are **far more influential** in determining sleep than caffeine consumption alone.
+
+#### Regression Equation :
+
+$\widehat{\text{Sleep_Hours}} =  4.6624 - 0.00044 * Caffeine - 0.017 * Coffee + 2.758 * StressLow \\+ 1.1123 * StressMed + 0.0025 * BMI -0.00113 * HeartRate -0.0018 * PhysicalActivity$
+
+where,
+
+$StressLow = \begin{cases} 1, & \text{if Stress= Low}\\ 0, & \text{otherwise} \end{cases} \hspace{.25in} StressMed = \begin{cases} 1, & \text{if Stress= Medium}\\ 0, & \text{otherwise} \end{cases}$
+
+#### Interpretation of Coefficients :
+
+**Intercept (4.6624)**\
+
+The predicted average sleep duration for individuals with High Stress when all numeric predictors are equal to zero (no caffeine, no coffee, BMI = 0, heart rate =0, and 0 physical activity hours) is 4.6624 hours.
+
+**Caffeine Intake (Caffeine_mg: –0.00045)**
+
+Holding all other variables constant, every 1 mg increase in daily caffeine intake is associated with a decrease of 0.00045 hours of sleep in average.
+
+\
+**Coffee Intake (Coffee_Intake: –0.01725)**
+
+For every additional cup of coffee per day, predicted average sleep duration decreases by 0.017 hours, holding other factors constant.
+
+**Stress Level (Baseline = High stress)**
+
+**Low Stress (+2.7584)**
+
+Individuals with low stress sleep 2.76 more hours per night in average than highly stressed individuals, holding other predictors constant.
+
+**Medium Stress (+1.1123)**
+
+Individuals with **medium stress** sleep **1.11 more hours per night** in average than those with high stress, holding other predictors constant.
+
+**BMI (+0.00253)**
+
+For each one-unit increase in BMI, predicted sleep increases by 0.0025 hours in average, keeping other variables constant.
+
+**Heart Rate (–0.00113)**
+
+Each additional beat per minute in resting heart rate is associated with 0.0011 fewer hours of sleep in average, keeping other variables constant.
+
+**Physical Activity Hours (–0.00180)**
+
+Each additional hour of physical activity per week predicts 0.0018 fewer hours of sleep in average, holding other variables constant.
+
+#### Conclusion :
+
+The full regression model showed that **stress level is the main factor influencing sleep duration**, while caffeine intake, coffee intake, BMI, heart rate, and physical activity had little to no meaningful effect. With an adjusted R² of about **64%**, the model demonstrates that **well-being and stress reduction** contribute much more to sleep than caffeine habits.
+
+### 2.6 Effect of Health Issues on Sleep Hours (One-way ANOVA)
+
+To determine whether sleep duration differs depending on the severity of health issues.
+
+#### Hypotheses :
+
+$H_0 : \mu_{\text{Mild}} = \mu_{\text{Moderate}} = \mu_{\text{None}}= \mu_{\text{Severe}}$
+
+$H_1 : ALOI$
+
+#### Statistical Test :
+
+A one-way ANOVA was performed.
+
+```{r}
+model_anova <- aov(Sleep_Hours ~ Health_Issues, data = coffee)
+summary(model_anova)
+
+
+```
+
+#### Results
+
+-   F- statistic: F= 1918
+
+-   p-value \<0.001
+
+#### Decision :
+
+Because the p-value is less than 0.05. We **reject the null hypothesis**, sufficient evidence to conclude that there is significant differences in mean sleep across different levels of health issues.
+
+```{r}
+plot(TukeyHSD(model_anova))
+```
+
+A Tukey HSD test was conducted to determine **which** health issue groups differed significantly in sleep duration.
+
+Individuals who report having no health issues consistently achieve significantly longer sleep duration compared to those experiencing mild, moderate, or severe health conditions. This suggests that better overall health is strongly associated with healthier sleep patterns. As health problems become present ,even at mild levels ,sleep duration begins to noticeably decline.
+
+However, the comparison between the severe-moderate and severe-mild health groups shows no significant difference. This highlights that any presence of health issues, especially beyond mild severity, can have a substantial negative impact on the amount of sleep individuals are able to obtain.
+
+### 2.7 Test for Equality of Variances Across Health Issue Groups
+
+To determine whether the variances of sleep duration differ across the four health issue groups (None, Mild, Moderate, Severe).
+
+#### Hypotheses :
+
+$H_0 : \sigma^2_{\text{Mild}} = \sigma^2_{\text{Moderate}} = \sigma^2_{\text{None}}= \sigma^2_{\text{Severe}}$
+
+$H_1 : ALOI$
+
+#### Statistical Test :
+
+```{r}
+library(car)
+leveneTest(Sleep_Hours ~ Health_Issues, data = coffee)
+```
+
+#### Result Interpretation
+
+The Levene’s test returned a statistically significant result (p \< 0.05), indicating that we reject the null hypothesis. There are unequal variances in sleep duration across the health issue groups.
+
+This means that individuals with more severe health challenges not only sleep less but also show more variability in sleep patterns.
+
+## 3. Discussion
+
+### 3.1 Overall Conclusion
+
+This project showed that **stress level and overall health** have a much stronger effect on sleep duration than caffeine intake. People with low stress and no health issues sleep the most, while those with high stress or health problems sleep less. Caffeine and coffee did show small effects, but once stress and health were included in the model, caffeine no longer had a meaningful impact. Overall, well-being factors are more important for sleep than caffeine habits.
+
+### 3.2 Limitations
+
+Several limitations should be considered:
+
+-   **Cross-sectional data**: Sleep and lifestyle factors were measured at a single point in time, preventing conclusions about cause and effect.
+
+-   **Self-reported variables**: Sleep hours, caffeine intake, and health status may involve recall bias or inaccurate reporting.
+
+-   **Unmeasured factors**: Factors such as mental health diagnoses, medication use, or shift-work schedules were not captured but could influence sleep.
+
+-   **Categorical simplifications**: Variables such as stress level and health issues were grouped into broad categories, potentially reducing nuance.
+
+### 3.3 What Could Be Done Differently
+
+If I were to redo this project using the same dataset, I would expand the analysis by exploring additional statistical modeling options based on what we learned in class. For example, I would include interaction terms in the regression model to see whether caffeine affects sleep differently for individuals experiencing different stress levels or health conditions.
+
+I would also check for non-linear relationships by adding polynomial terms if needed, since sleep may not always change in a straight line with lifestyle behaviors.
+
+In order to determine which model best explains sleep, I could also compare multiple regression models, such as a more straightforward model with only caffeine predictors versus a full model with health and activity variables.
+
+Finally, I would perform more detailed assumption checks for each model to ensure that the results are fully reliable and valid.
+
+### 3.4 Future Research
+
+Future research could examine the relationship between the same variables and sleep outcomes other than hours slept, such as the number of awakenings or the quality of sleep.
+
+Testing interaction effects in greater detail, such as whether the effects of caffeine vary depending on whether a person is already under stress or managing a medical condition, would also be beneficial.
+
+To see if conclusions change when categories are simplified, different variable groupings could be investigated, such as comparing those with "no to mild" health issues versus "moderate to severe."
+
+The best set of predictors from the available variables could be chosen using step-wise regression to create the most powerful model. Finally, future work could examine whether results differ between age groups or occupations already available in the dataset, allowing a deeper look into which types of individuals are most affected by stress and lifestyle habits.

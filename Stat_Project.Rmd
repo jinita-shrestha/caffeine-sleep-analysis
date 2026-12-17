@@ -1,0 +1,162 @@
+---
+title: "Project Report"
+author: "Jinita Shrestha"
+date: "2025-12-03"
+output: html_document
+---
+
+## 1. Introduction
+
+#### 1.1 Motivation of the Project
+
+Sleep is a critical part of health and daily functioning. With increasing pressure from work, school, and lifestyle expectations, many individuals struggle to maintain consistent and restful sleep. Two daily habits that are often linked to sleep difficulties are caffeine consumption and stress levels. People rely on caffeinated beverages such as coffee to stay awake and productive throughout the day, but caffeine can interfere with the ability to fall asleep or stay asleep at night. Similarly, stress can disrupt relaxation and sleep patterns by activating physiological and psychological alertness.
+
+This study explores how caffeine intake and stress level relate to sleep duration among adults.
+
+Specifically, we address the following research questions:
+
+```{r}
+coffee <- read.csv(file = "synthetic_coffee_health_10000.csv")
+#head(coffee)
+#str(coffee)
+coffee$Gender <- as.factor(coffee$Gender)
+coffee$Sleep_Quality <- as.factor(coffee$Sleep_Quality)
+coffee$Health_Issues <- as.factor(coffee$Health_Issues)
+coffee$Stress_Level <- as.factor(coffee$Stress_Level)
+coffee$Smoking <- factor(coffee$Smoking, labels = c("No", "Yes"))
+coffee$Alcohol_Consumption <- factor(coffee$Alcohol_Consumption, labels = c("No", "Yes"))
+coffee$ID <-NULL
+str(coffee)
+```
+
+```{r}
+hist(coffee$Sleep_Hours,
+main = "Distribution of Sleep Hours",
+xlab = "Sleep Hours",
+col = "lightblue")
+
+```
+
+```{r}
+plot(coffee$Coffee_Intake, coffee$Sleep_Hours,
+main = "Sleep Hours vs Coffee Intake",
+xlab = "Coffee Intake",
+ylab = "Sleep Hours",
+pch = 19, col = "darkgray")
+abline(lm(Sleep_Hours ~ Coffee_Intake, data = coffee), col = "blue")
+
+```
+
+```{r}
+
+summary(coffee[, c("Sleep_Hours", "Coffee_Intake", "Caffeine_mg")])
+
+```
+
+```{r}
+boxplot(Sleep_Hours ~ Gender, data = coffee,
+main = "Sleep Hours by Gender",
+xlab = "Gender",
+ylab = "Sleep Hours",
+col = c("lightgreen", "lightyellow"))
+
+```
+
+```{r}
+boxplot(Sleep_Hours ~ Sleep_Quality, data = coffee,
+        main = "Sleep Hours by Sleep Quality Rating",
+        xlab = "Sleep Quality",
+        ylab = "Sleep Hours",
+        col = "lightgreen")
+
+```
+
+```{r}
+plot(coffee$Caffeine_mg, coffee$Sleep_Hours,
+     main = "Sleep Hours vs. Daily Caffeine Intake",
+     xlab = "Caffeine Intake (mg)",
+     ylab = "Sleep Hours",
+     pch = 19, col = "darkgray")
+abline(lm(Sleep_Hours ~ Caffeine_mg, data = coffee), col = "blue")
+
+
+```
+
+```{r}
+t.test(Sleep_Hours ~ Smoking, data = coffee)
+```
+
+```{r}
+t.test(Sleep_Hours ~ Alcohol_Consumption, data = coffee)
+
+```
+
+)
+
+```{r}
+fit_caffeine <- lm(Sleep_Hours ~ Stress_Level, data = coffee)
+summary(fit_caffeine)
+```
+
+```{r}
+plot(fit_caffeine,5)
+```
+
+```{r}
+fit_intake <- lm(Sleep_Hours ~ Coffee_Intake, data = coffee)
+summary(fit_intake)
+```
+
+A second simple linear regression tested the effect of coffee consumption on sleep hours. Coffee_Intake was also a significant predictor (β = –0.16035, t = –19.38, p \< 2e-16). Each additional cup of coffee consumed per day was associated with 0.16 fewer hours of sleep (\~10 minutes), on average. Similar to caffeine, the effect was statistically significant but weak, explaining only 3.61% of variation in Sleep_Hours (Adjusted R² = 0.03611).
+
+```{r}
+model_full <- lm(Sleep_Hours ~ Coffee_Intake + Caffeine_mg + Stress_Level,
+                 data = coffee)
+summary(model_full)
+
+```
+
+The multiple regression model demonstrated that the combined predictors significantly improved the ability to explain sleep duration (F(4, 9995) = 4460, p \< 2e-16), accounting for 64.08% of the variance in Sleep_Hours (Adjusted R² = 0.6408).
+
+Stress_Level was the dominant predictor, with those reporting Low stress sleeping about 2.76 hours more and those with Medium stress sleeping about 1.11 hours more than individuals with High stress (both p \< 2e-16).
+
+In contrast, Coffee_Intake (p = 0.972) and Caffeine_mg (p = 0.846) were not significant once stress level was included in the model, meaning their effects disappear after accounting for stress.
+
+**Overall Interpretation & Comparison**
+
+While coffee and caffeine intake were statistically significant predictors of sleep duration individually, they explained only about 3.6% of the variation in sleep.
+
+When stress level was included, the model explained 64% of sleep variation, and stress became the only meaningful predictor.
+
+This indicates that stress is a far stronger factor influencing sleep duration, while caffeine-related habits have relatively small practical effects.
+
+```{r}
+plot(model_full,5)
+```
+
+```{r}
+model_anova <- aov(Sleep_Hours ~ Health_Issues, data = coffee)
+summary(model_anova)
+
+```
+
+A one-way ANOVA was conducted to determine whether sleep duration differs among individuals with different levels of health issues (None, Mild, Moderate, Severe). The overall test showed a statistically significant difference among the groups (p \< 0.05), indicating that health status is associated with changes in sleep duration.
+
+```{r}
+TukeyHSD(model_anova)
+```
+
+```{r}
+plot(TukeyHSD(model_anova))
+```
+
+The Tukey multiple comparison results showed that participants with no health issues slept significantly more than both the Mild and Moderate groups (differences of approximately +1.44 and +1.87 hours, respectively, both p \< 0.001). Additionally, those with Moderate health issues slept about 0.42 hours less than individuals with Mild issues (p \< 0.001). The comparison between Severe and None showed a decrease of 1.83 hours (p \< 0.001), indicating a meaningful reduction in sleep for individuals with the most severe health conditions.
+
+Not all group differences were significant. For example, there was no strong evidence of a difference between the Severe and Moderate groups (p = 0.9987)and the Severe and Mild groups (p = 0.3585960) , suggesting that sleep reduction may plateau once health problems reach a high severity level.
+
+Taken together, these results demonstrate a clear trend: as health issues become more serious, sleep duration decreases, with the largest and most meaningful differences observed between individuals with no health issues and those experiencing moderate to severe health conditions.
+
+```{r}
+library(car)
+leveneTest(Sleep_Hours ~ Health_Issues, data = coffee)
+```
